@@ -41,10 +41,36 @@ It is a static site: one `index.html` with inline CSS and JavaScript, plus a ser
   - ARIA labels and live regions
   - Escape closes the cart, chat and menus
 
-### Sections (top to bottom)
+### Pages and 3D
+The site is still one `index.html`, but it shows as separate pages. Each page is a `<div class="page" data-page="…">` in `<main>`, and only one shows at a time:
+
+| Page | Holds | Nav link | 3D B-roll shot |
+|---|---|---|---|
+| **Home** | 3D showreel (first screen), Hero, Why us, How it works | `#home` | showreel: roof, factory, farm, studio, dusk |
+| **Solutions** | Showreel hero, Solutions, Videos, Our work | `#solutions` | showreel: roof, factory, farmLow |
+| **Shop** | Showreel hero, Shop | `#products` | showreel: studio, studio2, closeRoof |
+| **Savings** | Showreel hero, Calculator | `#calculator` | showreel: farm, farmLow, closeRoof |
+| **Contact** | Showreel hero, Quote + Track, FAQ | `#quote` | showreel: dusk, closeRoof, aerial |
+| **Checkout** | Cart and order form | `#cart` | top (overhead) |
+
+- **Links keep working.** A link to any section (for example `#faq` or `#why`) opens the page that holds it, then scrolls to that section. A link to a page's main section opens that page at the top. Share-estimate links (`?bill=…#calculator`) open straight on Savings.
+- **3D cube page shift (about 1 s).** The old page and the new page become two faces of a turning cube: the old face swings away and darkens while the new face turns to the front. Going forward the cube turns left; going back it turns right. Behind the cube, the camera in the 3D world swoops to the new page's shot with warp streaks. Checkout (outside `main`) uses a fly-out/fly-in with the page name instead. CSS: `cubeOut`/`cubeIn`; JS: the cube block in `go()` and `cubeClean()`.
+- **3D B-roll world.** `#broll` is one fixed three.js scene behind every page: a solar farm, a house with rooftop panels, a shop with a sign, a factory, a product showroom, trees, sun, stars, dust and flowing energy. It is built in code, so nothing extra is downloaded. Page heroes and the showreel are see-through windows onto it. The camera drifts slowly like drone footage.
+- **A 3D showreel on every page.** Home opens on a full-screen showreel (`#reel`) with *Check your savings* and *Get a free quote* buttons. Every other page opens on its own full-screen showreel. Each one flies between its scenes every 7 seconds, with captions and progress bars, and visitors can tap a scene to jump to it.
+- **"Next page" card at the end of every page.** A 3D card with a turning glow border leads to the next page through the 3D transition: Home → Solutions → Shop → Savings → Contact → Home.
+- **"3D printed" headings.** Hero titles have an extruded look and print from the bottom up with a glowing nozzle each time their page opens.
+- **3D cards.** Cards tilt toward the mouse, and sections rise into place in 3D as you scroll.
+- **Realistic rendering.** Filmic (ACES) tone mapping, sun shadows, and sky reflections on panels and glass (a PMREM environment made from the sky). Textures are drawn in code: grass with large-scale colour variation, gravel, asphalt with lane lines, plaster, clay roof tiles, concrete, corrugated metal and monocrystalline cells with busbars. The sky has a sun glow, horizon haze and soft clouds. Trees are broadleaf and conifer in varied greens. A light film grain and vignette sit over the 3D windows.
+- **Performance.** The 3D world renders only while a page hero, the showreel or a transition is on screen. The shadow map refreshes only when the camera flies (and every 6th frame otherwise). Pixel ratio is capped and phones get fewer particles. **Adaptive quality:** if a device stays under about 30 fps for 2 seconds, the resolution drops to 1×; if it is still slow, shadows turn off.
+- **Fast first load.** three.js is not loaded up front. The page, nav, cart and forms work straight away, then three.js is fetched once the page has loaded and the browser is idle (`load3D` at the end of the main script). The 3D world is built in a few slices with breaks in between, so scrolling never stalls, and it fades in over a gradient poster (`#brollBg`). Google Fonts load without blocking the first paint. On a throttled "Fast 3G" test, the first paint went from about 3.7 s to about 0.65 s.
+- **3D UI.** Dialogs (product quick view, login) flip in with perspective. The chat panel swings open from its button, and its messages flip in. Toasts flip up, menus drop down in 3D, buttons lift on hover, and nav links rise toward you.
+- **Fallbacks.** With "reduce motion" on, pages switch instantly and the camera doesn't drift. If WebGL or three.js is unavailable, the page heroes show a gradient and everything else works.
+- **To change a shot:** edit `SHOTS` in the "3D B-roll world" script (camera position `p`, look-at point `l`, sky colours, sun direction, `night` 0–1). Each page's showreel scenes and captions live in `REELS`. `PSHOT` makes each page open on its showreel (`reel:<page>`).
+
+### Sections
 | Section | What it does |
 |---|---|
-| **Hero** (`#home`) | A 3D rooftop made with three.js: a realistic sun moves across the sky and 12 panels follow it. The "Move the sun" slider shows live kW output. Buttons: *Check your savings*, *See how it works*, and *Call us* (only shown when a phone number is set). |
+| **Hero** (`#home`, Home page) | A 3D rooftop made with three.js: a realistic sun moves across the sky and 12 panels follow it. The "Move the sun" slider shows live kW output. Buttons: *Check your savings*, *See how it works*, and *Call us* (only shown when a phone number is set). |
 | **Why us** (`#why`) | Bento grid with:<br>• a daily generation curve you can drag through the day<br>• counters, the 25-year life ring and the battery tile<br>• a before/after bill example |
 | **How it works** (`#working`) | An animated energy-flow diagram with three modes: **Sunny day**, **Night** and **Power cut**. Each mode explains the flow step by step and shows readouts, with a 4-step installation process below. |
 | **Solutions** (`#solutions`) | Six service cards: rooftop, commercial, industrial, battery, inverters and maintenance. Clicking one pre-fills the quote form. |
@@ -58,7 +84,7 @@ It is a static site: one `index.html` with inline CSS and JavaScript, plus a ser
 | **Footer** | Contact details (from `BIZ`), quick links, newsletter sign-up and an "Install app" link. |
 
 ### Always available
-- **Cart drawer** opens from the cart icon.
+- **Cart popup** opens from the cart icon: a centred window that swings up in 3D over a blurred page (not a side drawer). Items flip in one after another, and the 3D world behind it pauses while it is open.
 - **Login / sign up** dialog has a password show/hide toggle, and the account menu shows orders, enquiries and cart count. Logged-in users get their name and email filled in on forms.
 - **"Surya" chat assistant** is a rule-based bot that understands English and simple Hinglish. It can:
   - estimate savings from a bill
